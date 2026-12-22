@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hiccai 购买决策记录",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["product", "decisions"],
+  "properties": {
+    "product": {"$ref": "#/$defs/text"},
+    "decisions": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/decision"}}
+  },
+  "$defs": {
+    "text": {"type": "string", "pattern": "\\S"},
+    "optionalText": {"anyOf": [{"$ref": "#/$defs/text"}, {"type": "null"}]},
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["audience","scene","desire","concern","basis","voices","proof","gaps","copy","next_action"],
+      "properties": {
+        "audience": {"$ref": "#/$defs/optionalText"},
+        "scene": {"$ref": "#/$defs/optionalText"},
+        "desire": {"$ref": "#/$defs/optionalText"},
+        "concern": {"$ref": "#/$defs/optionalText"},
+        "basis": {"enum": ["expressed","inferred","unknown"], "description": "明确表达、推断或未知。只描述顾虑的来源。"},
+        "voices": {
+          "type": "array",
+          "items": {
+            "type":"object", "additionalProperties":false, "required":["quote","source"],
+            "properties":{"quote":{"$ref":"#/$defs/text"},"source":{"$ref":"#/$defs/text"}}
+          }
+        },
+        "proof": {
+          "type":"array", "description":"仅收录有对应材料的产品事实。计划、假设与未证实保证放入 gaps。",
+          "items":{
+            "type":"object", "additionalProperties":false, "required":["claim","source","scope","check"],
+            "properties":{
+              "claim":{"$ref":"#/$defs/text"},"source":{"$ref":"#/$defs/text"},
+              "scope":{"$ref":"#/$defs/text"},"check":{"$ref":"#/$defs/text"}
+            }
+          }
+        },
+        "gaps": {"type":"array", "items":{"$ref":"#/$defs/text"}},
+        "copy": {"$ref":"#/$defs/optionalText", "description":"仅包含可用对客稿。纯分析或无法安全表达时填 null。"},
+        "next_action": {"$ref":"#/$defs/optionalText","description":"顾客核验动作或商家下一步，明确执行者。无须行动时填 null。"}
+      },
+      "allOf":[
+        {"if":{"properties":{"basis":{"const":"expressed"}}},"then":{"properties":{"voices":{"minItems":1}}}},
+        {"if":{"properties":{"basis":{"const":"unknown"}}},"then":{"properties":{"concern":{"type":"null"}}},"else":{"properties":{"concern":{"$ref":"#/$defs/text"}}}},
+        {"if":{"properties":{"proof":{"maxItems":0}}},"then":{"properties":{"gaps":{"minItems":1}}}}
+      ]
+    }
+  }
+}
